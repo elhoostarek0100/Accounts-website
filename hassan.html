@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>نظام إدارة البضاعة</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      direction: rtl;
+      margin: 0;
+      padding: 0;
+      background-color: #f5f7fa;
+      color: #333;
+    }
+    header {
+      background-color: #0077b6;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+    main {
+      padding: 20px;
+      max-width: 1000px;
+      margin: auto;
+    }
+    form {
+      background-color: white;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      margin-bottom: 30px;
+    }
+    label {
+      display: block;
+      margin: 10px 0 5px;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 15px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    button {
+      background-color: #0077b6;
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+    button:hover {
+      background-color: #005f8e;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: white;
+      margin-bottom: 30px;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    th, td {
+      padding: 12px;
+      text-align: center;
+      border-bottom: 1px solid #eee;
+    }
+    th {
+      background-color: #f0f0f0;
+    }
+    .delete-btn {
+      background-color: #e63946;
+      border: none;
+      color: white;
+      padding: 5px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .delete-btn:hover {
+      background-color: #b71c1c;
+    }
+    #totalBox {
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+      margin-top: 20px;
+      padding: 10px;
+      background-color: #e7f5ff;
+      border: 1px solid #90e0ef;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>📦 نظام إدارة البضاعة</h1>
+  </header>
+
+  <main>
+
+    <form id="transactionForm">
+      <h3>إضافة عملية جديدة</h3>
+
+      <label for="type">نوع العملية:</label>
+      <select id="type">
+        <option value="in">بضاعة داخلة</option>
+        <option value="out">بضاعة طالعة</option>
+      </select>
+
+      <label for="product">اسم المنتج:</label>
+      <input type="text" id="product" placeholder="مثال: مياه معدنية" required>
+
+      <label for="quantity">الكمية:</label>
+      <input type="number" id="quantity" placeholder="مثال: 10" required>
+
+      <label for="price">سعر الوحدة (جنيه):</label>
+      <input type="number" id="price" placeholder="مثال: 5" required>
+
+      <button type="submit">إضافة العملية</button>
+    </form>
+
+    <section>
+      <h3>📋 سجل العمليات</h3>
+      <table id="logTable">
+        <thead>
+          <tr>
+            <th>العملية</th>
+            <th>المنتج</th>
+            <th>الكمية</th>
+            <th>السعر (جنيه)</th>
+            <th>الإجمالي</th>
+            <th>التاريخ</th>
+            <th>حذف</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <button onclick="calculateTotal()">📊 جمع الإجمالي</button>
+      <div id="totalBox"></div>
+    </section>
+
+    <section>
+      <h3>📊 المخزون الحالي</h3>
+      <table id="stockTable">
+        <thead>
+          <tr>
+            <th>المنتج</th>
+            <th>الكمية المتوفرة</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+  </main>
+
+  <script>
+    let transactions = JSON.parse(localStorage.getItem("transactions") || "[]");
+
+    function saveTransactions() {
+      localStorage.setItem("transactions", JSON.stringify(transactions));
+    }
+
+    function updateTables() {
+      const logTable = document.querySelector("#logTable tbody");
+      const stockTable = document.querySelector("#stockTable tbody");
+      logTable.innerHTML = "";
+      stockTable.innerHTML = "";
+
+      const stock = {};
+
+      transactions.forEach((trx, index) => {
+        const row = document.createElement("tr");
+        const total = trx.quantity * trx.price;
+
+        row.innerHTML = `
+          <td>${trx.type === "in" ? "داخلة" : "طالعة"}</td>
+          <td>${trx.product}</td>
+          <td>${trx.quantity}</td>
+          <td>${trx.price}</td>
+          <td>${total}</td>
+          <td>${trx.date}</td>
+          <td><button class="delete-btn" onclick="deleteTransaction(${index})">🗑️</button></td>
+        `;
+        logTable.appendChild(row);
+
+        if (!stock[trx.product]) stock[trx.product] = 0;
+        stock[trx.product] += trx.type === "in" ? trx.quantity : -trx.quantity;
+      });
+
+      for (const product in stock) {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${product}</td>
+          <td>${stock[product]}</td>
+        `;
+        stockTable.appendChild(row);
+      }
+
+      document.getElementById("totalBox").innerText = "";
+    }
+
+    function deleteTransaction(index) {
+      if (confirm("هل أنت متأكد من حذف هذه العملية؟")) {
+        transactions.splice(index, 1);
+        saveTransactions();
+        updateTables();
+      }
+    }
+
+    function calculateTotal() {
+      let total = 0;
+      transactions.forEach(trx => {
+        total += trx.quantity * trx.price;
+      });
+      document.getElementById("totalBox").innerText = `إجمالي العمليات: ${total.toFixed(2)} جنيه`;
+    }
+
+    document.getElementById("transactionForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const type = document.getElementById("type").value;
+      const product = document.getElementById("product").value.trim();
+      const quantity = parseInt(document.getElementById("quantity").value);
+      const price = parseFloat(document.getElementById("price").value);
+      const date = new Date().toLocaleString();
+
+      if (!product || isNaN(quantity) || quantity <= 0 || isNaN(price) || price <= 0) {
+        alert("يرجى إدخال بيانات صحيحة.");
+        return;
+      }
+
+      transactions.push({ type, product, quantity, price, date });
+      saveTransactions();
+      updateTables();
+      this.reset();
+    });
+
+    updateTables();
+  </script>
+
+</body>
+</html>
